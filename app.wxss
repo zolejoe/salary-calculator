@@ -1,0 +1,28 @@
+/* 全局通用样式 */
+page {
+  background: linear-gradient(145deg, #fff0f0 0%, #ffe6e6 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", Roboto, "Helvetica Neue", sans-serif;
+}
+
+.container {
+  padding: 40rpx;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+button {
+  border-radius: 80rpx;
+  font-weight: 500;
+}
+
+/* 通用卡片样式 */
+.card {
+  background: white;
+  border-radius: 50rpx;
+  box-shadow: 0 12rpx 24rpx rgba(0,0,0,0.1);
+  padding: 40rpx;
+  width: 100%;
+  box-sizing: border-box;
+}

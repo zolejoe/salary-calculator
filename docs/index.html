@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>分数 · 月薪计算器</title>
+<style>
+/* ========== Reset & Global ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", Roboto, "Helvetica Neue", sans-serif;
+  background: linear-gradient(145deg, #fff0f0 0%, #ffe6e6 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+}
+.app { width: 100%; max-width: 480px; min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+
+/* ========== Toast ========== */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.78); color: #fff; padding: 10px 24px;
+  border-radius: 40px; font-size: 14px; z-index: 9999; pointer-events: none;
+  opacity: 0; transition: opacity 0.25s;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+.toast .icon { font-size: 18px; }
+
+/* ========== Loading Overlay ========== */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9998;
+  display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.loading-overlay.show { opacity: 1; pointer-events: all; }
+.loading-box {
+  background: #fff; border-radius: 16px; padding: 24px 36px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 15px; color: #333;
+}
+.spinner { width: 32px; height: 32px; border: 3px solid #eee; border-top-color: #ff6b6b; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ========== Page Sections ========== */
+.page-section { display: none; width: 100%; }
+.page-section.active { display: block; }
+
+/* ========== Index Page ========== */
+.slogan-area { text-align: center; margin: 40px 0 24px; }
+.main-slogan { font-size: 20px; font-weight: bold; color: #c0392b; }
+.sub-slogan { font-size: 14px; color: #e67e22; margin-top: 6px; }
+.formula { background: #fee; padding: 2px 8px; border-radius: 20px; }
+
+.role-selector {
+  background: #fff; border-radius: 24px; padding: 20px; width: 100%;
+  margin: 16px 0; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+.role-title { font-size: 17px; font-weight: bold; margin-bottom: 14px; }
+.role-buttons { display: flex; gap: 16px; justify-content: center; }
+.role-btn {
+  flex: 1; border: none; border-radius: 40px; font-size: 17px; padding: 14px;
+  cursor: pointer; transition: opacity 0.2s; color: #fff; font-weight: 600;
+}
+.role-btn:active { opacity: 0.8; }
+.role-btn.student { background: #ff9f43; }
+.role-btn.worker { background: #1e90ff; }
+
+.input-area {
+  background: #fff; border-radius: 24px; padding: 24px; width: 100%;
+  margin-top: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+.label { font-size: 17px; font-weight: 600; display: block; margin-bottom: 12px; }
+.score-input {
+  border: 2px solid #ddd; border-radius: 25px; padding: 12px 20px;
+  width: 100%; font-size: 28px; text-align: center; background: #fef9e6; outline: none;
+}
+.score-input:focus { border-color: #ff6b6b; }
+.range-tip { font-size: 12px; color: #aaa; margin-top: 8px; text-align: right; }
+.calc-btn {
+  background: #ff4757; color: #fff; font-size: 19px; font-weight: bold;
+  border: none; border-radius: 40px; padding: 14px; width: 100%;
+  margin-top: 24px; cursor: pointer; box-shadow: 0 6px 14px rgba(255,71,87,0.3);
+  transition: transform 0.15s;
+}
+.calc-btn:active { transform: scale(0.97); }
+
+/* Result Area */
+.result-area { width: 100%; margin-top: 16px; }
+.result-card {
+  background: #fff; border-radius: 26px; box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  padding: 24px; text-align: center; margin-bottom: 16px;
+}
+.role-badge {
+  display: inline-block; background: #f0f0f0; padding: 5px 16px;
+  border-radius: 30px; font-size: 13px; margin-bottom: 12px;
+}
+.score-text { font-size: 17px; color: #2c3e50; display: block; }
+.salary-text {
+  font-size: 28px; font-weight: bold; color: #e67e22; margin: 12px 0; display: block;
+}
+.slogan-tag { background: #e8f4f8; border-radius: 20px; padding: 10px; margin: 12px 0; }
+.slogan-text { font-size: 14px; color: #0984e3; }
+.mock-box { margin: 12px 0; }
+.mock-text {
+  font-size: 16px; color: #8e44ad; background: #f3e5f5;
+  padding: 12px; border-radius: 20px; display: inline-block;
+}
+
+.action-buttons {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.action-btn {
+  background: #f0f0f0; color: #333; border: none; border-radius: 30px;
+  font-size: 14px; padding: 10px 18px; cursor: pointer; transition: opacity 0.15s;
+}
+.action-btn:active { opacity: 0.7; }
+.action-btn.primary { background: #ff9f43; color: #fff; }
+.action-btn.share-unlock { background: #c44569; color: #fff; }
+
+.share-buttons { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
+.share-btn {
+  background: #1e90ff; color: #fff; border: none; border-radius: 40px;
+  font-size: 15px; padding: 12px 24px; cursor: pointer;
+}
+.share-btn.timeline { background: #07c160; }
+.share-btn:active { opacity: 0.8; }
+
+.footer { margin-top: 40px; font-size: 12px; color: #aaa; text-align: center; }
+
+/* ========== Rank Page ========== */
+.rank-container { padding: 10px 0; }
+.rank-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 20px; }
+.rank-tabs { display: flex; justify-content: center; gap: 30px; margin-bottom: 20px; }
+.rank-tab {
+  font-size: 16px; padding: 6px 18px; border-radius: 30px;
+  background: #eee; border: none; cursor: pointer;
+}
+.rank-tab.active { background: #ff4757; color: #fff; }
+.rank-list { background: #fff; border-radius: 16px; padding: 12px; min-height: 120px; }
+.rank-item { display: flex; justify-content: space-between; padding: 14px; font-size: 15px; }
+.rank-item:not(:last-child) { border-bottom: 1px solid #eee; }
+.rank-num { width: 40px; font-weight: bold; color: #ff6b6b; }
+.rank-val { flex: 1; }
+.rank-date { color: #aaa; font-size: 12px; }
+.rank-empty { text-align: center; padding: 50px 0; color: #aaa; font-size: 14px; }
+.rank-back { display: block; margin: 20px auto; background: #eee; border: none; border-radius: 30px; padding: 10px 30px; font-size: 15px; cursor: pointer; }
+
+/* ========== Canvas (hidden) ========== */
+#posterCanvas { position: fixed; left: -9999px; top: -9999px; }
+
+/* ========== Desktop tweaks ========== */
+@media (min-width: 481px) {
+  .app { padding: 30px 20px; }
+}
+
+/* Hide section transitions */
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><span class="icon" id="toastIcon"></span><span id="toastMsg"></span></div>
+
+  <!-- Loading -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-box"><div class="spinner"></div><span id="loadingText">加载中…</span></div>
+  </div>
+
+  <!-- ============ Index Page ============ -->
+  <section class="page-section active fade-in" id="pageIndex">
+
+    <div class="slogan-area" id="sloganArea">
+      <div class="main-slogan">🎓 当年高考分 ÷ 10 的平方？</div>
+      <div class="sub-slogan">不对，是 <span class="formula">平方 ÷ 10</span> ！</div>
+      <div class="sub-slogan">测测你的分数现在值多少月薪 💰</div>
+    </div>
+
+    <div class="role-selector" id="roleSelector">
+      <div class="role-title">👋 先选角色</div>
+      <div class="role-buttons">
+        <button class="role-btn student" onclick="app.selectRole('student')">🎓 我是高三牲</button>
+        <button class="role-btn worker" onclick="app.selectRole('worker')">💼 我是社畜</button>
+      </div>
+    </div>
+
+    <div class="input-area" id="inputArea" style="display:none">
+      <span class="label">当年高考总分（0-750）</span>
+      <input type="number" placeholder="例如：580" id="scoreInput" class="score-input" max="750" min="0" oninput="app.onScoreInput(this.value)">
+      <div class="range-tip">范围 0-750</div>
+      <button class="calc-btn" onclick="app.calcSalary()">🔮 算出我的月薪</button>
+    </div>
+
+    <div class="result-area" id="resultArea" style="display:none"></div>
+
+    <div class="footer" id="footerArea">
+      <span>纯属娱乐，认真你就输了 😏</span>
+    </div>
+  </section>
+
+  <!-- ============ Rank Page ============ -->
+  <section class="page-section" id="pageRank">
+    <div class="rank-container">
+      <div class="rank-title">🏆 月薪排行榜（本地）</div>
+      <div class="rank-tabs">
+        <button class="rank-tab active" data-type="salary" onclick="app.switchRankType('salary')">按月薪</button>
+        <button class="rank-tab" data-type="score" onclick="app.switchRankType('score')">按分数</button>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+      <button class="rank-back" onclick="app.navigateTo('index')">← 返回</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- Canvas for poster -->
+<canvas id="posterCanvas" width="600" height="800"></canvas>
+
+<script>
+// ==================== 文案库（与小程序完全一致） ====================
+function getMockTier(score) {
+  if (score >= 680) return 'legendary';
+  if (score >= 620) return 'excellent';
+  if (score >= 560) return 'great';
+  if (score >= 500) return 'good';
+  if (score >= 420) return 'average';
+  if (score >= 300) return 'poor';
+  return 'tragic';
+}
+
+const mockTexts = {
+  student: {
+    legendary: [
+      '🧠 学神您好，毕业即巅峰，HR 已经跪着等您投简历了。',
+      '🏆 这分数够清北挑专业了，毕业后月薪五位数起步，羡慕两个字我说累了。',
+      '👑 大佬，考虑过毕业后的感受吗？普通人月薪的终点，是你的起点。',
+      '🎯 坦白说，你这分数就算大学躺四年，出来也比大多数人强。',
+    ],
+    excellent: [
+      '📚 学霸认证！努努力，毕业拿个 SP offer 不是梦。',
+      '✨ 好学校 + 好专业 = 毕业月薪轻松 2 万+，你的起跑线已经领先 80% 的人了。',
+      '🎓 985/211 稳了，记得选个好专业，别像我一样学土木…',
+      '💡 这分数，大学别摸鱼，毕业大概率比你现在算出来的数字高。',
+    ],
+    great: [
+      '👍 还不错！一本稳了，选对城市和专业，毕业后温饱不愁。',
+      '📖 中上水平，努努力考研还能再翻个身。现在这分，大概毕业月薪一万出头。',
+      '🏫 好点的一本、差点儿的 211，毕业后够你在省会城市租个一居室了。',
+      '🔑 知识改变命运的第一步你已经迈出去了，第二步是别学冷门专业。',
+    ],
+    good: [
+      '🙂 中规中矩，二本到一本之间。毕业月薪大概率在 8k-12k 徘徊。',
+      '📋 这分刚好够本科线往上，好好选专业吧，专业比学校重要一百倍。',
+      '🏠 努努力，毕业后找个二线城市，月薪够你交房租还能剩点外卖钱。',
+      '🆗 普普通通，不丢人。大多数人其实都这水平，别被网上的人均年薪百万骗了。',
+    ],
+    average: [
+      '😬 本科有点悬，专科倒是稳。毕业第一份工作月薪大概五六千。',
+      '📉 宝，现实很残酷：你这个分对应的学历，HR 筛选简历的时候可能直接划走。',
+      '😰 努把力吧少年，现在多考 50 分，将来月薪至少多 2000。',
+      '🛒 毕业后可能要从销售、客服、文员做起，但别灰心，很多人后来混得也不错。',
+    ],
+    poor: [
+      '💀 宝…要不考虑复读？你现在这分，毕业月薪可能还没你在学校的生活费高。',
+      '😭 毕业后大概率是 3k-5k 的命，还不包吃住。趁现在，多刷几道题吧。',
+      '🏭 不是打击你，这分熬到毕业出来，送外卖都比坐办公室挣得多。',
+      '🥲 少年，社会马上要给你上第一课了——学费很贵，工资很低。',
+    ],
+    tragic: [
+      '🤡 认真？这分就算毕业了，工资可能还没你手机月租贵。',
+      '😱 听我一句劝，要么拼命学、要么趁早学门手艺，不然毕业季即失业季。',
+      '💔 毕业后你的月薪大概够买一张回家的火车票——硬座。',
+      '🆘 算了，别算了。赶紧放下手机去学习，现在还来得及。',
+    ],
+  },
+  worker: {
+    legendary: [
+      '💰 月薪 5万+！卷王，公司没你不行，但你这么卷同事压力很大。',
+      '🏆 大佬，你都这薪资了还来测？是来凡尔赛的吧？',
+      '👔 总监/VP 预备役，建议下次测的时候把股票期权也算进去。',
+      '🔥 你这收入，在一线城市也算中上了。唯一的烦恼大概是税太高。',
+    ],
+    excellent: [
+      '💼 月薪三四万，在一线城市过得还行，但房子嘛…还是得靠父母。',
+      '📊 中产入门券已到手。建议：少看脉脉，那里人均年薪百万。',
+      '🍜 周末能下馆子、假期能短途游、双十一敢清空购物车——不错了。',
+      '😤 看着挺高是吧？扣完五险一金和税，到手也就那样。',
+    ],
+    great: [
+      '🏠 月薪两三万，在一线城市合租个主卧没问题，整租有点肉疼。',
+      '🛒 超市自由是有了，但山姆会员店还是得掂量一下。',
+      '😅 比上不足比下有余，典型的「活得下去但买不起房」选手。',
+      '📱 每次看到新款 iPhone 都要纠结一个月——这个月薪的真实写照。',
+    ],
+    good: [
+      '🍱 月薪一万多，每天中午纠结点外卖还是带饭的水平。',
+      '🏡 在一线城市，一个月工资刚好够交房租+吃饭，不负债就是胜利。',
+      '😩 这不是你当年的理想薪资吧？但这就是大部分人真实的工资。',
+      '💸 发了工资第一件事——还花呗，第二件事——继续用花呗。',
+    ],
+    average: [
+      '📦 月薪几千到一万出头，双十一只能看着别人剁手。',
+      '🥡 每天的幸福来源于外卖凑满减，不幸福来源于房租又涨了。',
+      '😭 老板：这个工资能招到人真是赚大了。你：……我能怎么办。',
+      '🏧 每个月最期待发工资，最绝望也是发工资——因为瞬间就没了。',
+    ],
+    poor: [
+      '💀 月薪不到一万…兄弟，考虑过转行吗？送外卖都比这挣得多。',
+      '🏭 听哥一句劝，进厂吧，至少包吃住。再不行送快递也行。',
+      '😰 你这工资在大城市，每个月房租一交、饭一吃，基本清零。',
+      '🤕 当年多考几分，现在也不至于被 HR 压价压成这样。',
+    ],
+    tragic: [
+      '💔 这不是工资，这是公司给你的「生存补助金」。',
+      '🤡 狗听了你的工资都沉默了三秒，然后汪汪大哭。',
+      '😱 建议立刻更新简历，这工资还不如在家躺平领低保。',
+      '🆘 你老板知道你测出这个数字，大概会心虚地给你画个饼。',
+    ],
+  },
+};
+
+const studentSlogans = {
+  legendary: ['✨ 清北在向你招手，毕业即巅峰，记得回来给我打赏。', '✨ 好好学，祖国的未来靠你了（认真脸）。'],
+  excellent: ['✨ 985 稳了，大学四年别荒废，你前途无量。', '✨ 好分数 + 选对专业 = 毕业就赢在起跑线。'],
+  great: ['✨ 一本妥了，选个喜欢的城市和学校，去过精彩的四年吧。', '✨ 发挥不错！大学多实习多社交，比绩点更重要。'],
+  good: ['✨ 中规中矩也不错，稳扎稳打，毕业后一样能混出头。', '✨ 这分数选个好专业比好学校重要，信我。'],
+  average: ['✨ 少年，还有时间！多考 50 分，人生轨迹就不一样。', '✨ 想清楚自己想做什么，比考多少分更关键。'],
+  poor: ['✨ 别灰心，最后冲刺还能涨好几十分，逆袭的故事每天都在发生。', '✨ 低分不可怕，可怕的是放弃。去学门技术也是好出路。'],
+  tragic: ['✨ 孩砸，现在努力还来得及！别让「未来月薪」真的只有这么点。', '✨ 知耻而后勇，今晚开始刷题，明年来测个不一样的数字。'],
+};
+
+// ==================== App State ====================
+const app = {
+  role: '',
+  score: 0,
+  salary: 0,
+  currentMock: '',
+  studentSlogan: '',
+  rankType: 'salary',
+
+  // ========== Toast System ==========
+  toastTimer: null,
+  showToast(msg, icon) {
+    const el = document.getElementById('toast');
+    const msgEl = document.getElementById('toastMsg');
+    const iconEl = document.getElementById('toastIcon');
+    clearTimeout(this.toastTimer);
+    iconEl.textContent = icon || '💬';
+    msgEl.textContent = msg;
+    el.classList.add('show');
+    this.toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  },
+
+  // ========== Loading ==========
+  showLoading(msg) {
+    document.getElementById('loadingText').textContent = msg || '加载中…';
+    document.getElementById('loadingOverlay').classList.add('show');
+  },
+  hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('show');
+  },
+
+  // ========== Navigation ==========
+  navigateTo(page) {
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active', 'fade-in'));
+    if (page === 'rank') {
+      document.getElementById('pageRank').classList.add('active', 'fade-in');
+      this.loadRank();
+    } else {
+      document.getElementById('pageIndex').classList.add('active', 'fade-in');
+    }
+  },
+
+  // ========== Role Selection ==========
+  selectRole(role) {
+    this.role = role;
+    document.getElementById('roleSelector').style.display = 'none';
+    document.getElementById('inputArea').style.display = 'block';
+    document.getElementById('sloganArea').style.display = 'none';
+  },
+
+  // ========== Score Input ==========
+  onScoreInput(val) {
+    let v = parseInt(val, 10) || 0;
+    if (v > 750) v = 750;
+    if (v < 0) v = 0;
+    this.score = v;
+  },
+
+  // ========== Calculate Salary ==========
+  calcSalary() {
+    if (!this.score || this.score <= 0) {
+      this.showToast('请输入你的高考分数', '⚠️');
+      return;
+    }
+
+    const base = (this.score * this.score) / 10;
+    let factor = 1;
+    if (this.role === 'student') factor = 0.8;
+    if (this.role === 'worker') factor = 1.2;
+    this.salary = Math.round(base * factor);
+
+    const tier = getMockTier(this.score);
+    const pool = mockTexts[this.role] ? mockTexts[this.role][tier] : mockTexts.student[tier];
+    this.currentMock = pool[Math.floor(Math.random() * pool.length)];
+
+    this.studentSlogan = '';
+    if (this.role === 'student') {
+      const slogans = studentSlogans[tier];
+      this.studentSlogan = slogans[Math.floor(Math.random() * slogans.length)];
+    }
+
+    this.renderResult();
+    this.saveToRank(this.score, this.salary);
+  },
+
+  // ========== Render Result ==========
+  renderResult() {
+    const { score, salary, role, currentMock, studentSlogan } = this;
+    const roleLabel = role === 'student' ? '🎓 高三牲' : '💼 社畜';
+
+    document.getElementById('sloganArea').style.display = 'none';
+    document.getElementById('inputArea').style.display = 'none';
+    document.getElementById('footerArea').style.display = 'none';
+
+    const area = document.getElementById('resultArea');
+    area.style.display = 'block';
+    area.innerHTML = `
+      <div class="result-card">
+        <div class="role-badge">${roleLabel}</div>
+        <span class="score-text">你的分数：${score} 分</span>
+        <span class="salary-text">💰 月薪 ≈ ${salary.toLocaleString()} 元</span>
+        ${studentSlogan ? `<div class="slogan-tag"><span class="slogan-text">${studentSlogan}</span></div>` : ''}
+        <div class="mock-box"><span class="mock-text">🤡 ${currentMock}</span></div>
+      </div>
+      <div class="action-buttons">
+        <button class="action-btn" onclick="app.generatePoster()">📸 生成吐槽图片</button>
+        <button class="action-btn" onclick="app.navigateTo('rank')">🏆 排行榜</button>
+        <button class="action-btn" id="retestBtn" onclick="app.retest()">✨ 重新测试</button>
+      </div>
+      <div class="share-buttons">
+        <button class="share-btn" onclick="app.webShare()">📤 分享给好友</button>
+        <button class="share-btn timeline" onclick="app.copyLink()">🔗 复制链接</button>
+      </div>`;
+    area.classList.add('fade-in');
+  },
+
+  // ========== Retest ==========
+  retest() {
+    this.role = '';
+    this.score = 0;
+    this.salary = 0;
+    this.currentMock = '';
+    this.studentSlogan = '';
+
+    document.getElementById('resultArea').style.display = 'none';
+    document.getElementById('sloganArea').style.display = 'block';
+    document.getElementById('roleSelector').style.display = 'block';
+    document.getElementById('inputArea').style.display = 'none';
+    document.getElementById('footerArea').style.display = 'block';
+    document.getElementById('scoreInput').value = '';
+
+    document.getElementById('pageIndex').classList.add('fade-in');
+  },
+
+  // ========== Canvas Poster ==========
+  generatePoster() {
+    const { score, salary, role, currentMock } = this;
+    this.showLoading('海报生成中…');
+
+    const canvas = document.getElementById('posterCanvas');
+    const dpr = window.devicePixelRatio || 1;
+    const width = 600;
+    const height = 800;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // 1. Background
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, '#fff0f0');
+    grad.addColorStop(0.5, '#ffe6e6');
+    grad.addColorStop(1, '#ffcccc');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Decorative circles
+    ctx.fillStyle = 'rgba(255,107,107,0.15)';
+    ctx.beginPath(); ctx.arc(width / 2, 120, 150, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,107,107,0.08)';
+    ctx.beginPath(); ctx.arc(width / 2, 120, 200, 0, Math.PI * 2); ctx.fill();
+
+    // 3. Title
+    ctx.fillStyle = '#c0392b';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎓 分数 · 月薪计算器', width / 2, 80);
+
+    // 4. Role badge
+    const roleLabel = role === 'student' ? '🎓 高三牲' : '💼 社畜';
+    const roleBg = role === 'student' ? '#ff9f43' : '#1e90ff';
+    drawRoundRect(ctx, width / 2 - 80, 110, 160, 40, 20, roleBg);
+    ctx.fillStyle = '#fff';
+    ctx.font = '20px sans-serif';
+    ctx.fillText(roleLabel, width / 2, 137);
+
+    // 5. Score
+    ctx.fillStyle = '#2c3e50';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('你的分数', width / 2, 195);
+    ctx.fillStyle = '#e74c3c';
+    ctx.font = 'bold 60px sans-serif';
+    ctx.fillText(`${score} 分`, width / 2, 260);
+
+    // 6. Salary
+    ctx.fillStyle = '#2c3e50';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('月薪 ≈', width / 2, 310);
+    ctx.fillStyle = '#e67e22';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.fillText(`💰 ${salary.toLocaleString()} 元`, width / 2, 380);
+
+    // 7. Mock card
+    const cardY = 415, cardH = 150;
+    drawRoundRect(ctx, 40, cardY, width - 80, cardH, 20, '#f3e5f5');
+    ctx.fillStyle = '#8e44ad';
+    ctx.font = '24px sans-serif';
+    const lines = wrapText(ctx, `🤡 ${currentMock}`, width - 120);
+    lines.forEach((line, i) => ctx.fillText(line, width / 2, cardY + 45 + i * 36));
+
+    // 8. Footer
+    ctx.fillStyle = '#aaa';
+    ctx.font = '20px sans-serif';
+    ctx.fillText('纯属娱乐，认真你就输了 😏', width / 2, 610);
+    ctx.strokeStyle = 'rgba(255,107,107,0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(100, 640); ctx.lineTo(width - 100, 640); ctx.stroke();
+    ctx.fillStyle = '#bbb';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('长按图片可保存或转发', width / 2, 670);
+
+    // Export after render
+    setTimeout(() => {
+      canvas.toBlob((blob) => {
+        this.hideLoading();
+        if (!blob) { this.showToast('图片生成失败', '❌'); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `salary-poster-${score}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showToast('图片已下载 ✅', '📸');
+      }, 'image/png', 1);
+    }, 300);
+  },
+
+  // ========== Share ==========
+  webShare() {
+    const { score, salary, role } = this;
+    const label = role === 'student' ? '高三牲' : '社畜';
+    const text = score
+      ? `我当年高考${score}分，现在月薪${salary}元！${label}来挑战！`
+      : '测测你的高考分现在值多少月薪 💰';
+
+    if (navigator.share) {
+      navigator.share({ title: '分数·月薪计算器', text, url: window.location.href })
+        .catch(() => this.copyLink());
+    } else {
+      this.copyLink();
+    }
+  },
+  copyLink() {
+    const { score, salary, role } = this;
+    const label = role === 'student' ? '高三牲' : '社畜';
+    const text = score
+      ? `我当年高考${score}分，现在月薪${salary}元！${label}来挑战！\n${window.location.href}`
+      : `测测你的高考分现在值多少月薪 💰\n${window.location.href}`;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => this.showToast('已复制链接 📋', '✅'))
+        .catch(() => this.showToast('复制失败', '❌'));
+    } else {
+      this.showToast('请截图分享', '📷');
+    }
+  },
+
+  // ========== Rank (localStorage) ==========
+  saveToRank(score, salary) {
+    try {
+      const list = JSON.parse(localStorage.getItem('salary_rank') || '[]');
+      list.push({ score, salary, time: Date.now() });
+      list.sort((a, b) => b.time - a.time);
+      // Keep top 100
+      const trimmed = list.slice(0, 100);
+      localStorage.setItem('salary_rank', JSON.stringify(trimmed));
+    } catch (e) { /* ignore */ }
+  },
+
+  loadRank() {
+    try {
+      const raw = localStorage.getItem('salary_rank') || '[]';
+      let list = JSON.parse(raw);
+      const orderBy = this.rankType;
+      list.sort((a, b) => b[orderBy] - a[orderBy]);
+      list = list.slice(0, 50);
+
+      const el = document.getElementById('rankList');
+      if (list.length === 0) {
+        el.innerHTML = '<div class="rank-empty">暂无数据，快去测一测</div>';
+        return;
+      }
+      el.innerHTML = list.map((item, i) => `
+        <div class="rank-item">
+          <span class="rank-num">${i + 1}</span>
+          <span class="rank-val">${orderBy === 'salary' ? item.salary.toLocaleString() + ' 元' : item.score + ' 分'}</span>
+          <span class="rank-date">${new Date(item.time).getMonth() + 1}/${new Date(item.time).getDate()}</span>
+        </div>`).join('');
+    } catch (e) {
+      document.getElementById('rankList').innerHTML = '<div class="rank-empty">加载失败</div>';
+    }
+  },
+
+  switchRankType(type) {
+    this.rankType = type;
+    document.querySelectorAll('.rank-tab').forEach(t => t.classList.toggle('active', t.dataset.type === type));
+    this.loadRank();
+  },
+};
+
+// ========== Canvas Helpers ==========
+function drawRoundRect(ctx, x, y, w, h, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  let current = '';
+  for (let i = 0; i < text.length; i++) {
+    const test = current + text[i];
+    if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+      lines.push(current);
+      current = text[i];
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length > 0 ? lines : [text];
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<view class="rank-container">
+  <view class="title">🏆 月薪排行榜（模拟）</view>
+  <view class="tabs">
+    <view class="tab {{type=='salary'?'active':''}}" bindtap="switchType" data-type="salary">按月薪</view>
+    <view class="tab {{type=='score'?'active':''}}" bindtap="switchType" data-type="score">按分数</view>
+  </view>
+  <view class="rank-list">
+    <block wx:for="{{rankList}}" wx:key="index">
+      <view class="rank-item">
+        <text class="rank-num">{{index+1}}</text>
+        <text class="rank-score">{{item.type==='salary'?item.salary:item.score}}</text>
+        <text class="rank-date">{{item.updateTimeStr}}</text>
+      </view>
+    </block>
+    <view wx:if="{{rankList.length===0}}" class="empty">暂无数据，快去测一测</view>
+  </view>
+</view>

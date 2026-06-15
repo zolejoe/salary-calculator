@@ -1,0 +1,68 @@
+<view class="container">
+  <!-- 头部slogan -->
+  <view class="slogan-area" wx:if="{{!showResult}}">
+    <view class="main-slogan">🎓 当年高考分 ÷ 10 的平方？</view>
+    <view class="sub-slogan">不对，是 <text class="formula">平方 ÷ 10</text> ！</view>
+    <view class="sub-slogan">测测你的分数现在值多少月薪 💰</view>
+  </view>
+
+  <!-- 角色选择（未选时显示） -->
+  <view class="role-selector" wx:if="{{!role}}">
+    <view class="role-title">👋 先选角色</view>
+    <view class="role-buttons">
+      <button class="role-btn student" bindtap="selectRole" data-role="student">🎓 我是高三牲</button>
+      <button class="role-btn worker" bindtap="selectRole" data-role="worker">💼 我是社畜</button>
+    </view>
+  </view>
+
+  <!-- 分数输入 -->
+  <view class="input-area" wx:if="{{role && !showResult}}">
+    <text class="label">当年高考总分（0-750）</text>
+    <input type="number" placeholder="例如：580" value="{{score}}" bindinput="onScoreInput" class="score-input" maxlength="3" />
+    <view class="range-tip">范围 0-750</view>
+    <button class="calc-btn" bindtap="calcSalary">🔮 算出我的月薪</button>
+  </view>
+
+  <!-- 结果卡片 -->
+  <view class="result-area" wx:if="{{showResult}}">
+    <view class="result-card card">
+      <view class="role-badge" wx:if="{{role === 'student'}}">🎓 高三牲</view>
+      <view class="role-badge" wx:if="{{role === 'worker'}}">💼 社畜</view>
+      <text class="score-text">你的分数：{{score}} 分</text>
+      <text class="salary-text">💰 月薪 ≈ {{salary}} 元</text>
+      
+      <!-- 学生专属 Slogan（期许+嘲讽） -->
+      <view class="slogan-tag" wx:if="{{role === 'student' && studentSlogan}}">
+        <text class="slogan-text">✨ {{studentSlogan}}</text>
+      </view>
+
+      <!-- 吐槽文案 -->
+      <view class="mock-box">
+        <text class="mock-text">🤡 {{currentMock}}</text>
+      </view>
+    </view>
+
+    <!-- 功能按钮组 -->
+    <view class="action-buttons">
+      <button class="action-btn" bindtap="generatePoster">📸 生成吐槽图片</button>
+      <button class="action-btn" bindtap="viewRanking">🏆 排行榜</button>
+      <button class="action-btn" bindtap="retestToday" wx:if="{{!canRetest}}">⏰ 明日再测</button>
+      <button class="action-btn primary" bindtap="retestToday" wx:if="{{canRetest}}">✨ 今日重测（免费）</button>
+      <button class="action-btn" bindtap="watchVideoToChangeScore" wx:if="{{!hasWatchedAd && canWatchAd}}">🎬 看广告改命（±5分）</button>
+      <button class="action-btn share-unlock" bindtap="shareToUnlock" wx:if="{{!shareUnlocked}}">🔓 分享解锁毒舌彩蛋</button>
+    </view>
+
+    <!-- 分享按钮组 -->
+    <view class="share-buttons">
+      <button open-type="share" class="share-btn">📤 分享给好友</button>
+      <button open-type="share" class="share-timeline-btn" id="shareTimeline">📷 分享到朋友圈</button>
+    </view>
+  </view>
+
+  <view class="footer" wx:if="{{!showResult}}">
+    <text>纯属娱乐，认真你就输了 😏</text>
+  </view>
+</view>
+
+<!-- canvas 用于生成海报（隐藏） -->
+<canvas type="2d" id="posterCanvas" style="width: 600px; height: 800px; position: fixed; left: -9999px; top: -9999px;"></canvas>
